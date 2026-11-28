@@ -21,7 +21,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-const VERSION = "1.2.0";
+const VERSION = "1.2.1";
 const MAGIC = 0x31564750; // "PGV1"
 const POLL_MS = 2500;
 const UPLOAD_URL = "/api/prusa_gcode_viewer/upload";
@@ -230,7 +230,9 @@ class PrusaGcodeViewerCard extends HTMLElement {
           font-size: 13px; line-height: 1.35; color: var(--primary-text-color);
           text-shadow: 0 0 4px var(--card-background-color, #000); }
         .name { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-        .sub, .activity { color: var(--secondary-text-color); }
+        .sub { color: var(--secondary-text-color); }
+        /* Sending and building a dropped file takes a while: make it noticeable. */
+        .activity { color: var(--primary-color); font-weight: 500; }
         .status { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
           padding: 24px; text-align: center; color: var(--secondary-text-color); font-size: 14px; }
         .status[hidden] { display: none; }
@@ -262,7 +264,6 @@ class PrusaGcodeViewerCard extends HTMLElement {
         <div class="info"><div class="name"></div><div class="sub"></div><div class="activity"></div></div>
         <div class="status">Loading…</div>
         <div class="hint" hidden>Tap to rotate and zoom</div>
-        <div class="drop" hidden>Drop to show this file</div>
         <input class="picker" type="file" accept=".gcode,.gco,.bgcode,.3mf" hidden>
         <div class="layers" hidden>
           <span class="layer-label top"></span>
@@ -280,6 +281,7 @@ class PrusaGcodeViewerCard extends HTMLElement {
           <button class="reset" title="Reset the view">Reset</button>
           <button class="done" hidden>Done</button>
         </div>
+        <div class="drop" hidden>Drop to show this file</div>
       </ha-card>`;
     const $ = (s) => this._root.querySelector(s);
     this._el = { stage: $(".stage"), name: $(".name"), sub: $(".sub"), activity: $(".activity"), status: $(".status"),
@@ -328,31 +330,35 @@ class PrusaGcodeViewerCard extends HTMLElement {
     this._initGl();
   }
 
+  // The overlay shows while a file is dragged over the card. Chrome on Linux may send
+  // dragenter only where the drag enters the page, and no dragleave, so dragenter can't be
+  // relied on. dragover keeps arriving while the pointer is over the card, at least every
+  // 550 ms even when it doesn't move, so it shows the overlay and a timer hides it.
   _setupDrop(card) {
-    let depth = 0; // entering a child element fires dragenter before the parent's dragleave
+    let timer;
     const hasFile = (ev) => ev.dataTransfer?.types?.includes("Files");
-    const show = () => (this._el.drop.hidden = depth === 0);
-    card.addEventListener("dragenter", (ev) => {
-      if (!hasFile(ev)) return;
-      ev.preventDefault();
-      depth++;
-      show();
-    });
-    card.addEventListener("dragover", (ev) => {
+    const hide = () => {
+      clearTimeout(timer);
+      this._el.drop.hidden = true;
+    };
+    const over = (ev) => {
       if (!hasFile(ev)) return;
       ev.preventDefault();
       ev.dataTransfer.dropEffect = "copy";
-    });
+      this._el.drop.hidden = false;
+      clearTimeout(timer);
+      timer = setTimeout(hide, 700);
+    };
+    card.addEventListener("dragenter", over);
+    card.addEventListener("dragover", over);
     card.addEventListener("dragleave", (ev) => {
-      if (!hasFile(ev)) return;
-      depth = Math.max(0, depth - 1);
-      show();
+      // Moving onto a button or slider inside the card also fires dragleave.
+      if (hasFile(ev) && !card.contains(ev.relatedTarget)) hide();
     });
     card.addEventListener("drop", (ev) => {
       if (!hasFile(ev)) return;
       ev.preventDefault();
-      depth = 0;
-      show();
+      hide();
       const file = ev.dataTransfer.files[0];
       if (file) this._upload(file);
     });
