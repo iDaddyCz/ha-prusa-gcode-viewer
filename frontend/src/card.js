@@ -21,7 +21,7 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 
-const VERSION = "1.1.1";
+const VERSION = "1.2.0";
 const MAGIC = 0x31564750; // "PGV1"
 const POLL_MS = 2500;
 const UPLOAD_URL = "/api/prusa_gcode_viewer/upload";
