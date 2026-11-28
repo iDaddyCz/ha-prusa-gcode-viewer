@@ -84,6 +84,8 @@ async def test_builds_once_then_serves_from_cache(
     assert first["entities"] == {
         "state": "sensor.core_one_state",
         "z": "sensor.core_one_z",
+        "x": "sensor.core_one_x",
+        "y": "sensor.core_one_y",
         "progress": "sensor.core_one_progress",
         "file": "sensor.core_one_file",
     }

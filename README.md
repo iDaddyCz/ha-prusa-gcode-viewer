@@ -45,6 +45,13 @@ To skip the slow download from the printer, drag the print's file onto the card,
 
 Drag to rotate, scroll or pinch to zoom, and right-drag or two-finger drag to pan. **Reset** goes back to the starting view. On a phone, tap the card first to rotate it, so the page still scrolls normally; **Done** releases it.
 
+To look through the print, as in OctoPrint's G-code viewer:
+
+- **Layer slider** (right edge): shows the print up to the chosen layer. The card stops following the printer until you press **Live**.
+- **Move slider** (bottom): steps through the moves of that layer.
+- **2D**: shows only the chosen layer from above, with the layer below it faint.
+- **Nozzle marker**: while you look through the print, a cone marks the end of the path on show. While printing, it follows the nozzle if PrusaLink's **X position** and **Y position** sensors are enabled. PrusaLink disables them by default: enable them under **Settings → Devices & services → PrusaLink → the printer → Sensors**. Without them, the marker is hidden while printing.
+
 ## Showing a file
 
 The card accepts `.gcode`, `.bgcode` and `.3mf` files of up to 256 MB. Home Assistant builds the model, as it does for a file from the printer, so it needs no extra software and every device sees the result.
